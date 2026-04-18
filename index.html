@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concept Barber — Agendamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FAFAF8;
+  --surface: #FFFFFF;
+  --surface2: #F5F3EE;
+  --border: #E8E2D6;
+  --gold: #B8922A;
+  --gold-light: #D4AA4A;
+  --gold-dim: rgba(184,146,42,0.08);
+  --text: #1A1610;
+  --muted: #8A7E6A;
+  --danger: #B83232;
+  --success: #2E7D54;
+  --warn: #A0660A;
+  --radius: 10px;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16.5px;min-height:100vh}
+.app{display:flex;min-height:100vh}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;height:48px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;padding:0 1.5rem;gap:12px;z-index:50}
+.social-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:500;text-decoration:none;border:1px solid var(--border);color:var(--muted);transition:all .2s;background:var(--surface2)}
+.social-btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.social-btn svg{width:15px;height:15px;flex-shrink:0}
+
+.sidebar{width:240px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem;display:flex;flex-direction:column;position:fixed;top:48px;left:0;height:calc(100vh - 48px);overflow-y:auto}
+.main{margin-left:240px;flex:1;padding:2rem 2.5rem;max-width:900px;margin-top:48px}
+
+.logo{font-family:var(--font-display);font-size:30px;letter-spacing:3px;color:var(--gold);line-height:1;margin-bottom:2px}
+.logo-sub{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem}
+.logo-bar{width:28px;height:2px;background:var(--gold);margin-bottom:1.25rem;opacity:.4}
+
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);cursor:pointer;color:var(--muted);font-size:14px;transition:all .2s;margin-bottom:4px;border:1px solid transparent}
+.nav-item:hover{color:var(--gold);background:var(--gold-dim)}
+.nav-item.active{color:var(--gold);background:var(--gold-dim);border-color:rgba(184,146,42,0.22);font-weight:500}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+
+/* ADMIN SUBNAV */
+.subnav{display:flex;gap:4px;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:0}
+.subnav-item{padding:8px 14px;font-size:13px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.subnav-item:hover{color:var(--gold)}
+.subnav-item.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:500}
+
+.page-header{margin-bottom:2rem}
+.page-title{font-family:var(--font-display);font-size:42px;letter-spacing:1px;color:var(--gold);line-height:1}
+.page-sub{font-size:13px;color:var(--muted);margin-top:5px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.card-title{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem;font-weight:500;opacity:.85}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:500}
+input,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:14px;color:var(--text);font-family:var(--font-body);outline:none;transition:border .2s}
+input:focus,select:focus{border-color:var(--gold);background:#fff}
+select option{background:#fff;color:var(--text)}
+
+.service-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* AGENDAMENTO FLUIDO */
+.step-line{flex:1;height:2px;background:var(--border);margin:0 12px;min-width:20px;transition:background .4s}
+.step-line.done{background:var(--success)}
+.step-item{transition:all .3s}
+.step-num{transition:all .3s}
+
+.svc-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;cursor:pointer;transition:all .22s;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.svc-card:hover{border-color:var(--gold);background:var(--gold-dim);transform:translateY(-2px);box-shadow:0 4px 12px rgba(184,146,42,0.12)}
+.svc-card.selected{border-color:var(--gold);background:var(--gold-dim);transform:translateY(-2px);box-shadow:0 4px 16px rgba(184,146,42,0.18)}
+.svc-name{font-size:14px;color:var(--text);font-weight:500}
+.svc-price{font-size:16px;font-weight:600;color:var(--gold);font-family:var(--font-display);letter-spacing:.5px}
+
+.date-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:1.25rem}
+.date-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;cursor:pointer;transition:all .22s}
+.date-card:hover{border-color:var(--gold);background:var(--gold-dim);transform:translateY(-2px)}
+.date-card.selected{border-color:var(--gold);background:var(--gold-dim);box-shadow:0 4px 14px rgba(184,146,42,0.15)}
+.date-card-dow{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.date-card-day{font-family:var(--font-display);font-size:28px;color:var(--gold);line-height:1}
+.date-card-month{font-size:11px;color:var(--muted);margin-top:2px}
+.date-card.selected .date-card-dow,
+.date-card.selected .date-card-month{color:var(--gold)}
+
+.slot{padding:12px 4px;text-align:center;border-radius:10px;border:1.5px solid var(--border);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted);background:var(--surface2)}
+.slot:hover:not(.taken){border-color:var(--gold);color:var(--gold);background:var(--gold-dim);transform:translateY(-1px)}
+.slot.selected{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);font-weight:700;box-shadow:0 3px 10px rgba(184,146,42,0.15)}
+.slot.taken{opacity:.25;cursor:not-allowed;text-decoration:line-through;font-size:12px}
+
+.summary-card-new{background:linear-gradient(135deg,var(--surface2) 0%,#fff 100%);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:1rem}
+.summary-highlight{background:var(--gold-dim);border:1.5px solid rgba(184,146,42,0.3);border-radius:12px;padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.summary-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.summary-row:last-child{border-bottom:none}
+.summary-icon{font-size:16px;width:28px;text-align:center}
+.summary-label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:500}
+.summary-value{font-size:14px;font-weight:500;color:var(--text);margin-left:auto}
+
+@keyframes slideIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes slideOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-18px)}}
+.step-enter{animation:slideIn .28s ease}
+
+
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;border-radius:var(--radius);font-size:14px;font-family:var(--font-body);cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:all .18s}
+.btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.btn.gold{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:500}
+.btn.gold:hover{background:var(--gold-light)}
+.btn.full{width:100%}
+.btn.danger{border-color:rgba(184,50,50,0.3);color:var(--danger);background:rgba(184,50,50,0.05)}
+.btn.danger:hover{background:rgba(184,50,50,0.1)}
+
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;letter-spacing:.3px}
+.badge.pendente{background:rgba(160,102,10,0.1);color:var(--warn);border:1px solid rgba(160,102,10,0.25)}
+.badge.confirmado{background:rgba(46,125,84,0.1);color:var(--success);border:1px solid rgba(46,125,84,0.25)}
+.badge.cancelado{background:rgba(184,50,50,0.08);color:var(--danger);border:1px solid rgba(184,50,50,0.2)}
+.badge.entrada{background:rgba(46,125,84,0.1);color:var(--success);border:1px solid rgba(46,125,84,0.25)}
+.badge.saida{background:rgba(184,50,50,0.08);color:var(--danger);border:1px solid rgba(184,50,50,0.2)}
+
+.steps{display:flex;align-items:center;margin-bottom:2rem}
+.step-item{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.step-item.active{color:var(--gold);font-weight:500}
+.step-item.done{color:var(--success)}
+.step-num{width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 12px;min-width:20px}
+
+.appt-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.appt-row:last-child{border-bottom:none}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--gold-dim);border:1.5px solid rgba(184,146,42,0.3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--gold);flex-shrink:0}
+.appt-info{flex:1;min-width:0}
+.appt-name{font-size:14px;font-weight:500;color:var(--text)}
+.appt-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.appt-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.stat-num{font-family:var(--font-display);font-size:36px;letter-spacing:1px;line-height:1;color:var(--gold)}
+.stat-label{font-size:11px;color:var(--muted);margin-top:5px;letter-spacing:.5px;text-transform:uppercase}
+
+/* FLUXO */
+.fluxo-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.fluxo-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.fluxo-row:last-child{border-bottom:none}
+.fluxo-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.fluxo-icon.entrada{background:rgba(46,125,84,0.1);color:var(--success)}
+.fluxo-icon.saida{background:rgba(184,50,50,0.08);color:var(--danger)}
+.fluxo-info{flex:1}
+.fluxo-desc{font-size:14px;font-weight:500;color:var(--text)}
+.fluxo-date{font-size:12px;color:var(--muted);margin-top:2px}
+.fluxo-val{font-family:var(--font-display);font-size:18px;letter-spacing:.5px}
+.fluxo-val.entrada{color:var(--success)}
+.fluxo-val.saida{color:var(--danger)}
+
+.section{display:none}
+.section.active{display:block;animation:fadeUp .22s ease}
+.subsection{display:none}
+.subsection.active{display:block;animation:fadeUp .18s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.notice{background:var(--gold-dim);border:1px solid rgba(184,146,42,0.25);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--gold);margin-bottom:1rem;line-height:1.6}
+.wp-preview{background:#F0F8F4;border:1px solid rgba(46,125,84,0.3);border-radius:var(--radius);padding:12px 16px;font-size:13px;color:#2E7D54;line-height:1.7;margin-top:10px}
+.wp-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--success);margin-bottom:6px;font-weight:500}
+
+.filters{display:flex;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.filters input,.filters select{flex:1;min-width:120px}
+
+/* AGENDA VISUAL */
+.agenda-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.25rem;width:fit-content}
+.agenda-toggle button{padding:7px 16px;font-size:13px;font-family:var(--font-body);border:none;cursor:pointer;background:var(--surface2);color:var(--muted);transition:all .2s}
+.agenda-toggle button.active{background:var(--gold);color:#fff;font-weight:500}
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-row{display:flex;align-items:stretch;min-height:44px;border-bottom:1px solid var(--border)}
+.tl-row:last-child{border-bottom:none}
+.tl-row.current-hour{background:rgba(184,146,42,0.04)}
+.tl-time{width:56px;flex-shrink:0;font-size:12px;color:var(--muted);padding:10px 8px 0 0;text-align:right;font-weight:500;letter-spacing:.3px}
+.tl-block{flex:1;padding:5px 8px;display:flex;flex-direction:column;justify-content:center}
+.tl-appt{border-radius:8px;padding:8px 12px;margin:3px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tl-appt.confirmado{background:rgba(46,125,84,0.1);border-left:3px solid var(--success)}
+.tl-appt.pendente{background:rgba(160,102,10,0.1);border-left:3px solid var(--warn)}
+.tl-appt.cancelado{background:rgba(184,50,50,0.06);border-left:3px solid var(--danger);opacity:.6}
+.tl-appt-name{font-size:13px;font-weight:500;color:var(--text)}
+.tl-appt-info{font-size:11px;color:var(--muted);margin-top:1px}
+.tl-empty{font-size:12px;color:var(--border);padding:10px 8px;font-style:italic}
+.tl-now{height:2px;background:var(--gold);position:relative;margin:0}
+.tl-now::before{content:'';width:8px;height:8px;background:var(--gold);border-radius:50%;position:absolute;left:-4px;top:-3px}
+
+
+.summary-table td{padding:9px 0;border-bottom:1px solid var(--border)}
+.summary-table td:first-child{color:var(--muted);width:40%;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.summary-table td:last-child{font-weight:500}
+.summary-table tr:last-child td{border-bottom:none}
+
+.login-overlay{position:fixed;inset:0;background:rgba(250,250,248,0.96);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2.5rem;width:340px;text-align:center;box-shadow:0 8px 40px rgba(184,146,42,0.1)}
+.login-logo{font-family:var(--font-display);font-size:36px;letter-spacing:3px;color:var(--gold);margin-bottom:2px}
+.login-sub{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:2rem}
+.login-error{font-size:13px;color:var(--danger);margin-top:10px;min-height:18px}
+
+.status-select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:12px;color:var(--text);cursor:pointer;font-family:var(--font-body)}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--gold);color:#fff;padding:11px 20px;border-radius:var(--radius);font-size:14px;font-weight:500;z-index:9999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:none}
+.empty{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:14px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+@media(max-width:700px){
+  .topbar{left:0}
+  .sidebar{width:100%;height:auto;position:relative;top:0;padding:1rem 1.25rem;border-right:none;border-bottom:1px solid var(--border)}
+  .main{margin-left:0;padding:1.25rem;margin-top:48px}
+  .logo{font-size:24px}
+  .logo-sub,.logo-bar{display:block}
+  .sidebar-nav{display:flex;gap:4px;width:100%;margin-top:8px;flex-wrap:wrap}
+  .stats,.fluxo-stats{grid-template-columns:1fr 1fr}
+  .form-row,.service-list{grid-template-columns:1fr}
+  .app{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a class="social-btn" href="https://wa.me/5575983639601" target="_blank">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    WhatsApp
+  </a>
+  <a class="social-btn" href="https://instagram.com/concept_barber75" target="_blank">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+    Instagram
+  </a>
+</div>
+
+
+<!-- MODAL CONFIRMAÇÃO DE CANCELAMENTO -->
+<div id="cancelModal" style="display:none;position:fixed;inset:0;background:rgba(250,250,248,0.97);z-index:300;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2.5rem;width:340px;text-align:center;box-shadow:0 8px 40px rgba(184,50,50,0.1)">
+    <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+    <div style="font-family:var(--font-display);font-size:22px;letter-spacing:2px;color:var(--danger);margin-bottom:8px">CANCELAR CORTE?</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:1.5rem;line-height:1.6">O horário voltará a ficar disponível para outros clientes.</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn full" onclick="document.getElementById('cancelModal').style.display='none'" style="flex:1">Voltar</button>
+      <button class="btn danger full" id="cancelModalConfirmBtn" style="flex:1;font-weight:600">Sim, cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RESUMO AGENDAMENTO -->
+<div id="confirmModal" style="display:none;position:fixed;inset:0;background:rgba(250,250,248,0.97);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2.5rem;width:380px;text-align:center;box-shadow:0 8px 40px rgba(184,146,42,0.12)">
+    <div style="font-size:40px;margin-bottom:12px">✅</div>
+    <div style="font-family:var(--font-display);font-size:26px;letter-spacing:2px;color:var(--gold);margin-bottom:6px">AGENDAMENTO CONFIRMADO</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:1.5rem;line-height:1.6">Seu horário está reservado. Veja o resumo abaixo:</p>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;text-align:left">
+      <table class="summary-table" id="confirmSummaryTable" style="width:100%"></table>
+    </div>
+    <button class="btn gold full" onclick="document.getElementById('confirmModal').style.display='none';">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL CADASTRO / LOGIN CLIENTE -->
+<div id="clientAuthModal" style="display:none;position:fixed;inset:0;background:rgba(250,250,248,0.97);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2.5rem;width:360px;text-align:center;box-shadow:0 8px 40px rgba(184,146,42,0.12)">
+    <div style="font-family:var(--font-display);font-size:32px;letter-spacing:3px;color:var(--gold);margin-bottom:2px">CONCEPT</div>
+    <div style="font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem">Barber · Acesso do cliente</div>
+    <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.5rem">
+      <button id="tabCadastro" onclick="switchClientTab('cadastro')" style="flex:1;padding:9px;font-size:13px;font-family:var(--font-body);border:none;cursor:pointer;background:var(--gold);color:#fff;font-weight:500">Criar conta</button>
+      <button id="tabLogin" onclick="switchClientTab('login')" style="flex:1;padding:9px;font-size:13px;font-family:var(--font-body);border:none;cursor:pointer;background:var(--surface2);color:var(--muted)">Já tenho conta</button>
+    </div>
+    <div id="panelCadastro">
+      <div class="form-group" style="text-align:left;margin-bottom:10px">
+        <label>Nome completo</label>
+        <input type="text" id="regName" placeholder="Ex: João Silva">
+      </div>
+      <div class="form-group" style="text-align:left;margin-bottom:10px">
+        <label>WhatsApp (com DDD)</label>
+        <input type="text" id="regPhone" placeholder="75 99999-0000" maxlength="16" oninput="maskPhone(this)">
+      </div>
+      <div class="form-group" style="text-align:left;margin-bottom:10px">
+        <label>Crie uma senha</label>
+        <input type="password" id="regPass" placeholder="Mínimo 4 caracteres" onkeydown="if(event.key==='Enter')doRegister()">
+      </div>
+      <button class="btn gold full" onclick="doRegister()">Criar conta e agendar</button>
+    </div>
+    <div id="panelLogin" style="display:none">
+      <div class="form-group" style="text-align:left;margin-bottom:10px">
+        <label>WhatsApp (com DDD)</label>
+        <input type="text" id="loginPhone" placeholder="75 99999-0000" maxlength="16" oninput="maskPhone(this)">
+      </div>
+      <div class="form-group" style="text-align:left;margin-bottom:10px">
+        <label>Senha</label>
+        <input type="password" id="loginPass" placeholder="Sua senha" onkeydown="if(event.key==='Enter')doClientLogin()">
+      </div>
+      <button class="btn gold full" onclick="doClientLogin()">Entrar e agendar</button>
+    </div>
+    <div id="clientAuthErr" style="font-size:13px;color:var(--danger);margin-top:10px;min-height:18px"></div>
+  </div>
+</div>
+
+
+<div class="login-overlay" id="loginOverlay" style="display:none">
+  <div class="login-box">
+    <div class="login-logo">CONCEPT</div>
+    <div class="login-sub">Barber · Painel Admin</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:1.5rem">Acesso restrito ao gestor</p>
+    <div class="form-group" style="text-align:left;margin-bottom:12px">
+      <label>Senha</label>
+      <input type="password" id="adminPass" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')tryLogin()">
+    </div>
+    <button class="btn gold full" onclick="tryLogin()">Entrar</button>
+    <div class="login-error" id="loginErr"></div>
+    <p style="margin-top:1.25rem"><span style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline" onclick="closeLogin()">← Voltar</span></p>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">CONCEPT</div>
+    <div class="logo-sub">Barber</div>
+    <div class="logo-bar"></div>
+    <nav class="sidebar-nav" style="display:flex;flex-direction:column;gap:4px">
+      <div class="nav-item active" id="nav-agendar" onclick="showTab('agendar',this)">
+        <span class="nav-icon">✂</span> Agendar
+      </div>
+      <div class="nav-item" id="nav-historico" onclick="showTab('historico',this)">
+        <span class="nav-icon">☰</span> Meu histórico
+      </div>
+      <div class="nav-item" id="nav-admin" onclick="openAdmin(this)">
+        <span class="nav-icon">⊞</span> Painel admin
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main">
+
+    <!-- AGENDAR -->
+    <div id="agendar" class="section active">
+      <div class="page-header">
+        <div class="page-title">Novo Agendamento</div>
+        <div class="page-sub">Escolha seu serviço e horário favorito</div>
+      </div>
+      <div class="steps">
+        <div class="step-item active" id="si1"><div class="step-num">1</div> Dados</div>
+        <div class="step-line"></div>
+        <div class="step-item" id="si2"><div class="step-num">2</div> Horário</div>
+        <div class="step-line"></div>
+        <div class="step-item" id="si3"><div class="step-num">3</div> Confirmar</div>
+      </div>
+
+      <div id="step1">
+        <!-- Área de identificação do cliente -->
+        <div class="card" id="clientIdentCard">
+          <div class="card-title">Identificação</div>
+          <div id="clientNotLogged">
+            <p style="font-size:14px;color:var(--muted);margin-bottom:1rem;line-height:1.6">Para agendar, faça login ou crie sua conta. É rápido!</p>
+            <div style="display:flex;gap:10px">
+              <button class="btn gold" onclick="openClientAuth('cadastro')" style="flex:1">Criar conta</button>
+              <button class="btn" onclick="openClientAuth('login')" style="flex:1">Já tenho conta</button>
+            </div>
+          </div>
+          <div id="clientLogged" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div>
+                <div id="clientLoggedName" style="font-size:15px;font-weight:500;color:var(--text)"></div>
+                <div id="clientLoggedPhone" style="font-size:13px;color:var(--muted);margin-top:2px"></div>
+              </div>
+              <button class="btn" onclick="logoutClient()" style="font-size:12px">Sair</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Escolha o serviço</div>
+          <div class="service-list" id="serviceList"></div>
+          <input type="hidden" id="cService">
+        </div>
+        <button class="btn gold full" onclick="goStep2()">Escolher horário →</button>
+      </div>
+
+      <div id="step2" style="display:none">
+        <div class="card">
+          <div class="card-title">Escolha o dia e horário</div>
+          <div class="form-group">
+            <label>Dia disponível (quinta a domingo)</label>
+            <select id="dateSelect" onchange="renderSlots()"></select>
+          </div>
+          <label>Horários disponíveis</label>
+          <div class="slot-grid" id="slotGrid"></div>
+          <div style="display:flex;align-items:center;gap:16px;margin-top:14px;font-size:12px;color:var(--muted)">
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:var(--surface2);border:1px solid var(--border);display:inline-block"></span>disponível</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:var(--gold-dim);border:1.5px solid var(--gold);display:inline-block"></span>selecionado</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;opacity:.3;background:var(--surface2);border:1px dashed var(--muted);display:inline-block"></span>ocupado</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="backStep1()" style="flex:1">← Voltar</button>
+          <button class="btn gold" onclick="goStep3()" style="flex:2">Confirmar horário →</button>
+        </div>
+      </div>
+
+      <div id="step3" style="display:none">
+        <div class="summary-card-new">
+          <div class="summary-highlight">
+            <div>
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:4px">Horário reservado</div>
+              <div id="summaryTime" style="font-family:var(--font-display);font-size:36px;color:var(--gold);line-height:1"></div>
+              <div id="summaryDate" style="font-size:13px;color:var(--muted);margin-top:2px"></div>
+            </div>
+            <div style="font-size:40px">✂️</div>
+          </div>
+          <div id="summaryRows"></div>
+        </div>
+        <div class="card" style="padding:1rem 1.5rem">
+          <div class="wp-label">Lembrete WhatsApp — enviado 1h antes</div>
+          <div class="wp-preview" id="wpMsg"></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="backStep2()" style="flex:1">← Voltar</button>
+          <button class="btn gold" onclick="confirmAppt()" style="flex:2">✓ Confirmar agendamento</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORICO -->
+    <div id="historico" class="section">
+      <div class="page-header">
+        <div class="page-title">Meu Histórico</div>
+        <div class="page-sub">Acesse com seu WhatsApp e senha cadastrados</div>
+      </div>
+
+      <!-- Tela de login do histórico -->
+      <div id="histLoginArea">
+        <div class="notice" style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:16px">&#128274;</span>
+          Para proteger sua privacidade, acesse com seu WhatsApp e senha criados no cadastro.
+        </div>
+        <div class="card" style="max-width:420px">
+          <div class="card-title">Entrar na minha conta</div>
+          <div class="form-group">
+            <label>WhatsApp (com DDD)</label>
+            <input id="hPhone" type="text" placeholder="75 99999-0000" maxlength="16" oninput="maskPhone(this)" onkeydown="if(event.key==='Enter')loginHistory()">
+          </div>
+          <div class="form-group">
+            <label>Senha</label>
+            <input id="hPass" type="password" placeholder="Sua senha" onkeydown="if(event.key==='Enter')loginHistory()">
+          </div>
+          <button class="btn gold full" onclick="loginHistory()">Entrar</button>
+          <div id="histLoginErr" style="font-size:13px;color:var(--danger);margin-top:10px;min-height:18px"></div>
+        </div>
+      </div>
+
+      <!-- Resultado do histórico (após login) -->
+      <div id="histLoggedArea" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <div id="histWelcome" style="font-size:14px;color:var(--muted)"></div>
+          <button class="btn" onclick="logoutHistory()" style="font-size:12px">Sair</button>
+        </div>
+        <div id="histResult"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin" class="section">
+      <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between">
+        <div>
+          <div class="page-title">Painel Admin</div>
+          <div class="page-sub">Concept Barber — gestão completa</div>
+        </div>
+        <button class="btn" onclick="logout()" style="font-size:12px;margin-top:8px">Sair</button>
+      </div>
+
+      <div class="subnav">
+        <div class="subnav-item active" id="sub-agendamentos" onclick="showSub('agendamentos')">Agendamentos</div>
+        <div class="subnav-item" id="sub-fluxo" onclick="showSub('fluxo')">Fluxo de Caixa</div>
+        <div class="subnav-item" id="sub-config" onclick="showSub('config')">Configurações</div>
+      </div>
+
+      <!-- SUB: AGENDAMENTOS -->
+      <div id="admin-agendamentos" class="subsection active">
+        <div class="stats" id="adminStats"></div>
+
+        <!-- Toggle lista / agenda -->
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:1rem">
+          <div class="agenda-toggle">
+            <button id="btnVista-lista" class="active" onclick="setVista('lista')">☰ Lista</button>
+            <button id="btnVista-agenda" onclick="setVista('agenda')">⊟ Agenda do dia</button>
+          </div>
+          <button class="btn" style="font-size:12px" onclick="irParaHoje()">📅 Hoje</button>
+        </div>
+
+        <!-- Vista: Lista -->
+        <div id="vista-lista">
+          <div class="filters">
+            <select id="fStatus" onchange="renderAdmin()">
+              <option value="">Todos os status</option>
+              <option>pendente</option>
+              <option>confirmado</option>
+              <option>cancelado</option>
+            </select>
+            <select id="fDate" onchange="renderAdmin()">
+              <option value="">Todas as datas</option>
+            </select>
+            <input id="fName" type="text" placeholder="Buscar por nome..." oninput="renderAdmin()">
+          </div>
+          <div class="card" id="adminList" style="padding:0 1.5rem"></div>
+        </div>
+
+        <!-- Vista: Agenda -->
+        <div id="vista-agenda" style="display:none">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem">
+            <button class="btn" onclick="navAgenda(-1)" style="font-size:16px;padding:8px 14px">‹</button>
+            <div id="agendaDayLabel" style="font-family:var(--font-display);font-size:22px;letter-spacing:1px;color:var(--gold);flex:1;text-align:center"></div>
+            <button class="btn" onclick="navAgenda(1)" style="font-size:16px;padding:8px 14px">›</button>
+          </div>
+          <div class="card" style="padding:1rem 1.5rem">
+            <div class="timeline" id="timelineGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB: FLUXO DE CAIXA -->
+      <div id="admin-fluxo" class="subsection">
+        <div class="fluxo-stats" id="fluxoStats"></div>
+
+        <!-- Adicionar movimentação -->
+        <div class="card">
+          <div class="card-title">Nova movimentação</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Tipo</label>
+              <select id="fTipo">
+                <option value="entrada">Entrada</option>
+                <option value="saida">Saída</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Valor (R$)</label>
+              <input type="number" id="fValor" placeholder="0,00" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Descrição</label>
+              <input type="text" id="fDesc" placeholder="Ex: Produto, aluguel, corte avulso...">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label>Data</label>
+              <input type="date" id="fData">
+            </div>
+          </div>
+          <button class="btn gold" onclick="addFluxo()" style="margin-top:14px">+ Registrar</button>
+        </div>
+
+        <!-- Filtros fluxo -->
+        <div class="filters">
+          <select id="ffTipo" onchange="renderFluxo()">
+            <option value="">Todas as movimentações</option>
+            <option value="entrada">Entradas</option>
+            <option value="saida">Saídas</option>
+          </select>
+          <select id="ffMes" onchange="onMesChange()">
+            <option value="">Todos os meses</option>
+          </select>
+          <input id="ffDesc" type="text" placeholder="Buscar descrição..." oninput="renderFluxo()">
+        </div>
+        <div class="filters" style="margin-top:-4px">
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">
+            <label style="white-space:nowrap;margin:0;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:500">De</label>
+            <input type="date" id="ffDe" oninput="onDateRangeChange()" style="flex:1">
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">
+            <label style="white-space:nowrap;margin:0;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:500">Até</label>
+            <input type="date" id="ffAte" oninput="onDateRangeChange()" style="flex:1">
+          </div>
+          <button class="btn" onclick="limparFiltrosData()" style="font-size:12px;white-space:nowrap">Limpar datas</button>
+        </div>
+
+        <div class="card" id="fluxoList" style="padding:0 1.5rem"></div>
+      </div>
+
+      <!-- SUB: CONFIGURAÇÕES -->
+      <div id="admin-config" class="subsection">
+        <div class="card" style="max-width:420px">
+          <div class="card-title">Alterar senha do painel</div>
+          <div class="form-group">
+            <label>Senha atual</label>
+            <input type="password" id="passAtual" placeholder="Digite a senha atual">
+          </div>
+          <div class="form-group">
+            <label>Nova senha</label>
+            <input type="password" id="passNova" placeholder="Digite a nova senha">
+          </div>
+          <div class="form-group">
+            <label>Confirmar nova senha</label>
+            <input type="password" id="passConfirm" placeholder="Repita a nova senha">
+          </div>
+          <button class="btn gold" onclick="alterarSenha()">Salvar nova senha</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let ADMIN_PASS = localStorage.getItem('cb_admin_pass') || '1234';
+let adminLoggedIn = false;
+let pendingNav = null;
+
+const SERVICES = [
+  {name:'Corte + barba',    price:45},
+  {name:'Corte simples',    price:28},
+  {name:'Degradê',          price:28},
+  {name:'Sobrancelha',      price:10},
+  {name:'Corte na tesoura', price:30},
+  {name:'Barba',            price:20},
+  {name:'Pigmentação',      price:45},
+];
+
+let appts = JSON.parse(localStorage.getItem('cb_appts')||'[]');
+let fluxo = JSON.parse(localStorage.getItem('cb_fluxo')||'[]');
+let clientes = JSON.parse(localStorage.getItem('cb_clientes')||'[]');
+let clienteLogado = null; // {name, phone, pass}
+let histClienteLogado = null; // cliente logado no histórico
+let selSlot=null, selService=null, cd={};
+
+const saveAppts = () => localStorage.setItem('cb_appts', JSON.stringify(appts));
+const saveFluxo = () => localStorage.setItem('cb_fluxo', JSON.stringify(fluxo));
+const saveClientes = () => localStorage.setItem('cb_clientes', JSON.stringify(clientes));
+
+function toast(m,t=2800){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),t);}
+function maskPhone(el){let v=el.value.replace(/\D/g,'');if(v.length>2)v=v.slice(0,2)+' '+v.slice(2);if(v.length>10)v=v.slice(0,10)+'-'+v.slice(10);el.value=v;}
+function initials(n){return n.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();}
+function fmtMoney(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');}
+function todayStr(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
+
+function buildServiceCards(){
+  document.getElementById('serviceList').innerHTML=SERVICES.map(s=>`
+    <div class="svc-card" onclick="selectSvc('${s.name}',this)">
+      <span class="svc-name">${s.name}</span>
+      <span class="svc-price">R$${s.price}</span>
+    </div>`).join('');
+}
+
+function selectSvc(name,el){
+  document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');selService=name;
+  document.getElementById('cService').value=name;
+}
+
+function getWeekDates(){
+  const dates=[],now=new Date();
+  for(let i=0;i<60;i++){const d=new Date(now);d.setDate(now.getDate()+i);if([4,5,6,0].includes(d.getDay())){dates.push(d);if(dates.length>=20)break;}}
+  return dates;
+}
+function fmtKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtLabel(d){return ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');}
+
+function getSlots(dateKey){
+  const s=[];
+  let dow=0;
+  if(dateKey){const d=new Date(dateKey+'T12:00:00');dow=d.getDay();}
+  const isDom=dow===0;
+  // Manhã: 08:00–11:30
+  for(let h=8;h<12;h++){s.push(`${String(h).padStart(2,'0')}:00`);s.push(`${String(h).padStart(2,'0')}:30`);}
+  // Tarde: 13:00–20:30 (só Qui/Sex/Sáb)
+  if(!isDom){for(let h=13;h<=20;h++){s.push(`${String(h).padStart(2,'0')}:00`);if(h<20)s.push(`${String(h).padStart(2,'0')}:30`);}}
+  return s;
+}
+
+function populateDates(){
+  const ds=getWeekDates();
+  const s2=document.getElementById('dateSelect');s2.innerHTML='';
+  ds.forEach(d=>{const o=document.createElement('option');o.value=fmtKey(d);o.textContent=fmtLabel(d);s2.appendChild(o);});
+  const fs=document.getElementById('fDate');
+  if(fs){fs.innerHTML='<option value="">Todas as datas</option>';ds.forEach(d=>{const o=document.createElement('option');o.value=fmtKey(d);o.textContent=fmtLabel(d);fs.appendChild(o);});}
+  renderSlots();
+}
+
+function renderSlots(){
+  selSlot=null;
+  const dk=document.getElementById('dateSelect').value;
+  const taken=appts.filter(a=>a.date===dk&&a.status!=='cancelado').map(a=>a.time);
+  const grid=document.getElementById('slotGrid');grid.innerHTML='';
+  getSlots(dk).forEach(sl=>{
+    const div=document.createElement('div');
+    div.className='slot'+(taken.includes(sl)?' taken':'');div.textContent=sl;
+    if(!taken.includes(sl)){div.onclick=()=>{document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));div.classList.add('selected');selSlot=sl;};}
+    grid.appendChild(div);
+  });
+}
+
+function setStep(n){
+  [1,2,3].forEach(i=>{
+    const si=document.getElementById('si'+i);si.classList.remove('active','done');
+    if(i<n){si.classList.add('done');si.querySelector('.step-num').textContent='✓';}
+    else if(i===n){si.classList.add('active');si.querySelector('.step-num').textContent=i;}
+    else si.querySelector('.step-num').textContent=i;
+  });
+  // animação de linha
+  document.querySelectorAll('.step-line').forEach((l,i)=>l.classList.toggle('done',i<n-1));
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el=document.getElementById(s);
+    if(i+1===n){el.style.display='';el.classList.add('step-enter');setTimeout(()=>el.classList.remove('step-enter'),300);}
+    else el.style.display='none';
+  });
+}
+
+function goStep2(){
+  if(!clienteLogado){toast('Faça login ou crie sua conta primeiro!');return;}
+  const service=document.getElementById('cService').value;
+  if(!service){toast('Selecione um serviço!');return;}
+  cd={name:clienteLogado.name,phone:clienteLogado.phone,service};setStep(2);populateDates();
+}
+function backStep1(){setStep(1);}
+function goStep3(){
+  if(!selSlot){toast('Selecione um horário!');return;}
+  const dk=document.getElementById('dateSelect').value;
+  const dl=document.getElementById('dateSelect').selectedOptions[0].text;
+  const svc=SERVICES.find(s=>s.name===cd.service)||{price:0};
+  cd={...cd,date:dk,dateLabel:dl,time:selSlot,price:svc.price};
+  setStep(3);
+  document.getElementById('summaryTime').textContent=cd.time;
+  document.getElementById('summaryDate').textContent=cd.dateLabel;
+  document.getElementById('summaryRows').innerHTML=`
+    <div class="summary-row"><span class="summary-icon">👤</span><span class="summary-label">Cliente</span><span class="summary-value">${cd.name}</span></div>
+    <div class="summary-row"><span class="summary-icon">✂️</span><span class="summary-label">Serviço</span><span class="summary-value">${cd.service}</span></div>
+    <div class="summary-row"><span class="summary-icon">💰</span><span class="summary-label">Valor</span><span class="summary-value" style="color:var(--gold);font-family:var(--font-display);font-size:18px">R$ ${cd.price},00</span></div>
+    <div class="summary-row"><span class="summary-icon">📱</span><span class="summary-label">WhatsApp</span><span class="summary-value">${cd.phone}</span></div>`;
+  document.getElementById('wpMsg').innerHTML=`Olá <strong>${cd.name}</strong>! Lembrando seu horário na <strong>Concept Barber</strong> hoje às <strong>${cd.time}</strong> — ${cd.service} · R$${cd.price},00.<br>Te esperamos! ✂️`;
+}
+function backStep2(){setStep(2);}
+
+function confirmAppt(){
+  const id='a'+Date.now();
+  appts.push({id,name:cd.name,phone:cd.phone,service:cd.service,price:cd.price,date:cd.date,dateLabel:cd.dateLabel,time:cd.time,status:'pendente',createdAt:new Date().toISOString()});
+  saveAppts();
+  setStep(1);
+  document.getElementById('cService').value='';
+  document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('selected'));
+  selSlot=null;selService=null;
+
+  // Mostrar modal de resumo
+  document.getElementById('confirmSummaryTable').innerHTML=`
+    <tr><td>Cliente</td><td>${cd.name}</td></tr>
+    <tr><td>Serviço</td><td>${cd.service}</td></tr>
+    <tr><td>Valor</td><td style="color:var(--gold);font-family:var(--font-display);font-size:17px">R$ ${cd.price},00</td></tr>
+    <tr><td>Data</td><td>${cd.dateLabel}</td></tr>
+    <tr><td>Horário</td><td style="color:var(--gold);font-weight:600">${cd.time}</td></tr>`;
+  document.getElementById('confirmModal').style.display='flex';
+  cd={};
+}
+
+// ---- CADASTRO / LOGIN CLIENTE ----
+function openClientAuth(tab){
+  document.getElementById('clientAuthModal').style.display='flex';
+  document.getElementById('clientAuthErr').textContent='';
+  switchClientTab(tab);
+}
+function switchClientTab(tab){
+  document.getElementById('panelCadastro').style.display=tab==='cadastro'?'':'none';
+  document.getElementById('panelLogin').style.display=tab==='login'?'':'none';
+  document.getElementById('tabCadastro').style.background=tab==='cadastro'?'var(--gold)':'var(--surface2)';
+  document.getElementById('tabCadastro').style.color=tab==='cadastro'?'#fff':'var(--muted)';
+  document.getElementById('tabLogin').style.background=tab==='login'?'var(--gold)':'var(--surface2)';
+  document.getElementById('tabLogin').style.color=tab==='login'?'#fff':'var(--muted)';
+  document.getElementById('clientAuthErr').textContent='';
+}
+function doRegister(){
+  const name=document.getElementById('regName').value.trim();
+  const phone=document.getElementById('regPhone').value.trim();
+  const pass=document.getElementById('regPass').value;
+  const err=document.getElementById('clientAuthErr');
+  if(!name){err.textContent='Informe seu nome.';return;}
+  if(phone.replace(/\D/g,'').length<10){err.textContent='WhatsApp inválido.';return;}
+  if(!pass||pass.length<4){err.textContent='A senha deve ter pelo menos 4 caracteres.';return;}
+  if(clientes.find(c=>c.phone===phone)){err.textContent='Este WhatsApp já possui cadastro. Faça login.';return;}
+  const cliente={name,phone,pass};
+  clientes.push(cliente);
+  saveClientes();
+  clienteLogado=cliente;
+  document.getElementById('clientAuthModal').style.display='none';
+  updateClientUI();
+  toast('Conta criada com sucesso! ✓');
+}
+function doClientLogin(){
+  const phone=document.getElementById('loginPhone').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('clientAuthErr');
+  const cliente=clientes.find(c=>c.phone===phone&&c.pass===pass);
+  if(!cliente){err.textContent='WhatsApp ou senha incorretos.';return;}
+  clienteLogado=cliente;
+  document.getElementById('clientAuthModal').style.display='none';
+  updateClientUI();
+  toast('Bem-vindo, '+cliente.name+'! ✓');
+}
+function logoutClient(){
+  clienteLogado=null;
+  updateClientUI();
+  toast('Sessão encerrada.');
+}
+function updateClientUI(){
+  const logged=document.getElementById('clientLogged');
+  const notLogged=document.getElementById('clientNotLogged');
+  if(clienteLogado){
+    logged.style.display='';
+    notLogged.style.display='none';
+    document.getElementById('clientLoggedName').textContent=clienteLogado.name;
+    document.getElementById('clientLoggedPhone').textContent=clienteLogado.phone;
+  } else {
+    logged.style.display='none';
+    notLogged.style.display='';
+  }
+}
+
+// ---- HISTÓRICO ----
+function loginHistory(){
+  const phone=document.getElementById('hPhone').value.trim();
+  const pass=document.getElementById('hPass').value;
+  const err=document.getElementById('histLoginErr');
+  const cliente=clientes.find(c=>c.phone===phone&&c.pass===pass);
+  if(!cliente){err.textContent='WhatsApp ou senha incorretos.';return;}
+  histClienteLogado=cliente;
+  document.getElementById('histLoginArea').style.display='none';
+  document.getElementById('histLoggedArea').style.display='';
+  document.getElementById('histWelcome').innerHTML='Olá, <strong>'+cliente.name+'</strong> — seus agendamentos:';
+  renderHistorico();
+}
+function logoutHistory(){
+  histClienteLogado=null;
+  document.getElementById('histLoginArea').style.display='';
+  document.getElementById('histLoggedArea').style.display='none';
+  document.getElementById('hPhone').value='';
+  document.getElementById('hPass').value='';
+  document.getElementById('histLoginErr').textContent='';
+}
+function cancelApptCliente(id){
+  const modal=document.getElementById('cancelModal');
+  modal.style.display='flex';
+  const btn=document.getElementById('cancelModalConfirmBtn');
+  btn.onclick=function(){
+    modal.style.display='none';
+    const i=appts.findIndex(a=>a.id===id);
+    if(i<0)return;
+    appts[i].status='cancelado';
+    saveAppts();
+    toast('Agendamento cancelado.');
+    renderHistorico();
+  };
+}
+
+function renderHistorico(){
+  const res=document.getElementById('histResult');
+  if(!histClienteLogado){return;}
+  const list=appts.filter(a=>a.phone===histClienteLogado.phone).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!list.length){res.innerHTML='<div class="empty">Nenhum agendamento encontrado.</div>';return;}
+  res.innerHTML='<div class="card" style="padding:0 1.5rem">'+list.map(a=>{
+    const podeCancelar = a.status==='pendente';
+    return `
+    <div class="appt-row">
+      <div class="avatar">${initials(a.name)}</div>
+      <div class="appt-info">
+        <div class="appt-name">${a.service}</div>
+        <div class="appt-meta">${a.dateLabel} · ${a.time} · R$${a.price||'—'},00</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge ${a.status}">${a.status}</span>
+        ${podeCancelar?`<button class="btn danger" style="font-size:11px;padding:5px 10px" onclick="cancelApptCliente('${a.id}')">Cancelar</button>`:''}
+      </div>
+    </div>`}).join('')+'</div>';
+}
+
+// ADMIN AUTH
+function openAdmin(navEl){
+  if(adminLoggedIn){showTab('admin',navEl);}
+  else{pendingNav=navEl;document.getElementById('loginOverlay').style.display='flex';document.getElementById('adminPass').value='';document.getElementById('loginErr').textContent='';setTimeout(()=>document.getElementById('adminPass').focus(),80);}
+}
+function tryLogin(){
+  if(document.getElementById('adminPass').value===ADMIN_PASS){
+    adminLoggedIn=true;document.getElementById('loginOverlay').style.display='none';showTab('admin',pendingNav);
+  }else{document.getElementById('loginErr').textContent='Senha incorreta. Tente novamente.';document.getElementById('adminPass').value='';}
+}
+function closeLogin(){document.getElementById('loginOverlay').style.display='none';}
+function logout(){adminLoggedIn=false;showTab('agendar',document.getElementById('nav-agendar'));toast('Sessão encerrada.');}
+
+// ADMIN AGENDAMENTOS
+function renderAdmin(){
+  const sf=document.getElementById('fStatus').value;
+  const df=document.getElementById('fDate').value;
+  const nf=document.getElementById('fName').value.toLowerCase();
+  let list=[...appts];
+  if(sf)list=list.filter(a=>a.status===sf);
+  if(df)list=list.filter(a=>a.date===df);
+  if(nf)list=list.filter(a=>a.name.toLowerCase().includes(nf));
+  list.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+
+  const total=list.length,conf=list.filter(a=>a.status==='confirmado').length,pend=list.filter(a=>a.status==='pendente').length;
+  const receita=list.filter(a=>a.status==='confirmado').reduce((s,a)=>s+(Number(a.price)||0),0);
+  const temFiltro=sf||df||nf;
+  const receitaLabel = temFiltro ? 'Receita (filtro)' : 'Receita total';
+  const totalLabel = temFiltro ? 'Total (filtro)' : 'Total';
+  document.getElementById('adminStats').innerHTML=`
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">${totalLabel}</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--warn)">${pend}</div><div class="stat-label">Pendentes</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--success)">${conf}</div><div class="stat-label">Confirmados</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--gold);font-size:26px">${fmtMoney(receita)}</div><div class="stat-label">${receitaLabel}</div></div>`;
+
+  const el=document.getElementById('adminList');
+  if(!list.length){el.innerHTML='<div class="empty">Nenhum agendamento encontrado.</div>';return;}
+  el.innerHTML=list.map(a=>`
+    <div class="appt-row">
+      <div class="avatar">${initials(a.name)}</div>
+      <div class="appt-info">
+        <div class="appt-name">${a.name}</div>
+        <div class="appt-meta">${a.phone} · ${a.service} · R$${a.price||'—'},00 · ${a.dateLabel} ${a.time}${a.code?' · <span style="font-family:var(--font-display);letter-spacing:1px;color:var(--gold);font-size:11px">'+a.code+'</span>':''}</div>
+      </div>
+      <div class="appt-right">
+        <span class="badge ${a.status}">${a.status}</span>
+        <select class="status-select" onchange="changeStatus('${a.id}',this.value)">
+          <option value="">alterar</option>
+          <option value="pendente">pendente</option>
+          <option value="confirmado">confirmado</option>
+          <option value="cancelado">cancelado</option>
+        </select>
+      </div>
+    </div>`).join('');
+}
+
+function changeStatus(id,status){
+  if(!status)return;
+  const i=appts.findIndex(a=>a.id===id);
+  if(i<0)return;
+  const appt=appts[i];
+  const statusAnterior=appt.status;
+  appts[i].status=status;
+  saveAppts();
+  if(status==='confirmado' && statusAnterior!=='confirmado'){
+    const jaExiste=fluxo.find(f=>f.apptId===id);
+    if(!jaExiste){
+      fluxo.push({id:'f'+Date.now(),apptId:id,tipo:'entrada',valor:Number(appt.price)||0,desc:appt.service+' — '+appt.name,data:appt.date,createdAt:new Date().toISOString()});
+      saveFluxo();
+      toast('Status atualizado! Entrada de '+fmtMoney(appt.price)+' registrada no fluxo. ✓',3500);
+    } else { toast('Status atualizado!'); }
+  } else if((status==='cancelado'||status==='pendente') && statusAnterior==='confirmado'){
+    // Remove pela apptId OU pela combinação serviço+nome+data (dados legados sem apptId)
+    const idx=fluxo.findIndex(f=>
+      f.apptId===id ||
+      (!f.apptId && f.tipo==='entrada' && f.desc===(appt.service+' — '+appt.name) && f.data===appt.date)
+    );
+    if(idx>-1){fluxo.splice(idx,1);saveFluxo();}
+    toast('Status atualizado! Entrada removida do fluxo.');
+  } else {
+    toast('Status atualizado!');
+  }
+  renderAdmin();
+}
+
+// FLUXO DE CAIXA
+function getMeses(){
+  const meses=new Set();
+  fluxo.forEach(f=>{if(f.data)meses.add(f.data.slice(0,7));});
+  return [...meses].sort().reverse();
+}
+
+function populateMeses(){
+  const sel=document.getElementById('ffMes');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todos os meses</option>';
+  getMeses().forEach(m=>{
+    const [y,mo]=m.split('-');
+    const label=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][parseInt(mo)-1]+'/'+y;
+    const o=document.createElement('option');o.value=m;o.textContent=label;sel.appendChild(o);
+  });
+  if(cur)sel.value=cur;
+}
+
+function addFluxo(){
+  const tipo=document.getElementById('fTipo').value;
+  const valor=parseFloat(document.getElementById('fValor').value);
+  const desc=document.getElementById('fDesc').value.trim();
+  const data=document.getElementById('fData').value;
+  if(!valor||valor<=0){toast('Informe um valor válido.');return;}
+  if(!desc){toast('Informe uma descrição.');return;}
+  if(!data){toast('Informe a data.');return;}
+  fluxo.push({id:'f'+Date.now(),tipo,valor,desc,data,createdAt:new Date().toISOString()});
+  saveFluxo();
+  document.getElementById('fValor').value='';
+  document.getElementById('fDesc').value='';
+  toast('Movimentação registrada!');
+  renderFluxo();
+}
+
+function deleteFluxo(id){
+  if(!confirm('Remover esta movimentação?'))return;
+  fluxo=fluxo.filter(f=>f.id!==id);
+  saveFluxo();renderFluxo();toast('Removido.');
+}
+
+function onMesChange(){
+  // Ao selecionar mês, limpa o intervalo De/Até
+  const mes=document.getElementById('ffMes').value;
+  if(mes){
+    document.getElementById('ffDe').value='';
+    document.getElementById('ffAte').value='';
+  }
+  renderFluxo();
+}
+
+function onDateRangeChange(){
+  // Ao usar De/Até, limpa o filtro de mês
+  const de=document.getElementById('ffDe').value;
+  const ate=document.getElementById('ffAte').value;
+  if(de||ate) document.getElementById('ffMes').value='';
+  renderFluxo();
+}
+
+function limparFiltrosData(){
+  document.getElementById('ffDe').value='';
+  document.getElementById('ffAte').value='';
+  document.getElementById('ffMes').value='';
+  renderFluxo();
+}
+
+function renderFluxo(){
+  populateMeses();
+  const tf=document.getElementById('ffTipo').value;
+  const mf=document.getElementById('ffMes').value;
+  const df=document.getElementById('ffDesc').value.toLowerCase();
+  const de=document.getElementById('ffDe').value;
+  const ate=document.getElementById('ffAte').value;
+  let list=[...fluxo];
+  if(tf)list=list.filter(f=>f.tipo===tf);
+  if(mf)list=list.filter(f=>f.data&&f.data.startsWith(mf));
+  if(de)list=list.filter(f=>f.data&&f.data>=de);
+  if(ate)list=list.filter(f=>f.data&&f.data<=ate);
+  if(df)list=list.filter(f=>f.desc.toLowerCase().includes(df));
+  list.sort((a,b)=>b.data.localeCompare(a.data));
+
+  // stats sobre lista filtrada ou total se sem filtro
+  const temFiltro = tf||mf||df||de||ate;
+  const base = temFiltro ? list : fluxo;
+  const entradas=base.filter(f=>f.tipo==='entrada').reduce((s,f)=>s+f.valor,0);
+  const saidas=base.filter(f=>f.tipo==='saida').reduce((s,f)=>s+f.valor,0);
+  const saldo=entradas-saidas;
+
+  document.getElementById('fluxoStats').innerHTML=`
+    <div class="stat"><div class="stat-num" style="color:var(--success);font-size:28px">${fmtMoney(entradas)}</div><div class="stat-label">Entradas</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--danger);font-size:28px">${fmtMoney(saidas)}</div><div class="stat-label">Saídas</div></div>
+    <div class="stat"><div class="stat-num" style="color:${saldo>=0?'var(--gold)':'var(--danger)'};font-size:28px">${fmtMoney(saldo)}</div><div class="stat-label">Saldo</div></div>`;
+
+  const el=document.getElementById('fluxoList');
+  if(!list.length){el.innerHTML='<div class="empty">Nenhuma movimentação encontrada.</div>';return;}
+  el.innerHTML=list.map(f=>{
+    const [y,m,d]=f.data.split('-');
+    const dataFmt=`${d}/${m}/${y}`;
+    return `<div class="fluxo-row">
+      <div class="fluxo-icon ${f.tipo}">${f.tipo==='entrada'?'↑':'↓'}</div>
+      <div class="fluxo-info">
+        <div class="fluxo-desc">${f.desc}</div>
+        <div class="fluxo-date">${dataFmt} · <span class="badge ${f.tipo}" style="font-size:10px;padding:2px 8px">${f.tipo}</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="fluxo-val ${f.tipo}">${fmtMoney(f.valor)}</span>
+        <button onclick="deleteFluxo('${f.id}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:4px;line-height:1" title="Remover">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+// AGENDA VISUAL
+let vistaAtual = 'lista';
+let agendaDate = todayStr();
+
+function setVista(v){
+  vistaAtual=v;
+  document.getElementById('btnVista-lista').classList.toggle('active', v==='lista');
+  document.getElementById('btnVista-agenda').classList.toggle('active', v==='agenda');
+  document.getElementById('vista-lista').style.display = v==='lista'?'':'none';
+  document.getElementById('vista-agenda').style.display = v==='agenda'?'':'none';
+  if(v==='agenda') renderAgenda();
+}
+
+function irParaHoje(){
+  agendaDate = todayStr();
+  if(vistaAtual==='agenda') renderAgenda();
+  else {
+    setVista('agenda');
+  }
+}
+
+function navAgenda(dir){
+  const d = new Date(agendaDate+'T12:00:00');
+  // pula para o próximo dia válido (qui/sex/sab/dom)
+  do { d.setDate(d.getDate()+dir); } while(![0,4,5,6].includes(d.getDay()));
+  agendaDate = fmtKey(d);
+  renderAgenda();
+}
+
+function renderAgenda(){
+  const dow = new Date(agendaDate+'T12:00:00').getDay();
+  const isDom = dow===0;
+  const diasNome = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const [y,m,dd] = agendaDate.split('-');
+  document.getElementById('agendaDayLabel').textContent = diasNome[dow]+', '+dd+'/'+m+'/'+y;
+
+  const slots = getSlots(agendaDate);
+  const dayAppts = appts.filter(a=>a.date===agendaDate && a.status!=='cancelado');
+  const now = new Date();
+  const nowMin = now.getHours()*60+now.getMinutes();
+  const isToday = agendaDate===todayStr();
+
+  const grid = document.getElementById('timelineGrid');
+  grid.innerHTML = slots.map(sl=>{
+    const [hh,mm] = sl.split(':').map(Number);
+    const slMin = hh*60+mm;
+    const isNow = isToday && nowMin>=slMin && nowMin<slMin+30;
+    const apts = appts.filter(a=>a.date===agendaDate&&a.time===sl);
+    return `<div class="tl-row${isNow?' current-hour':''}">
+      <div class="tl-time">${sl}</div>
+      <div class="tl-block">
+        ${isNow?'<div class="tl-now"></div>':''}
+        ${apts.length ? apts.map(a=>`
+          <div class="tl-appt ${a.status}">
+            <div>
+              <div class="tl-appt-name">${a.name}</div>
+              <div class="tl-appt-info">${a.service} · R$${a.price||'—'},00</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span class="badge ${a.status}" style="font-size:10px;padding:3px 8px">${a.status}</span>
+              <select class="status-select" onchange="changeStatus('${a.id}',this.value);renderAgenda()">
+                <option value="">alterar</option>
+                <option value="pendente">pendente</option>
+                <option value="confirmado">confirmado</option>
+                <option value="cancelado">cancelado</option>
+              </select>
+            </div>
+          </div>`).join('') : '<div class="tl-empty">livre</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+// ---- CONFIGURAÇÕES ----
+function alterarSenha(){
+  const atual=document.getElementById('passAtual').value;
+  const nova=document.getElementById('passNova').value;
+  const conf=document.getElementById('passConfirm').value;
+  if(atual!==ADMIN_PASS){toast('Senha atual incorreta.');return;}
+  if(!nova||nova.length<4){toast('A nova senha deve ter pelo menos 4 caracteres.');return;}
+  if(nova!==conf){toast('A confirmação não coincide com a nova senha.');return;}
+  ADMIN_PASS=nova;
+  localStorage.setItem('cb_admin_pass',nova);
+  document.getElementById('passAtual').value='';
+  document.getElementById('passNova').value='';
+  document.getElementById('passConfirm').value='';
+  toast('Senha alterada com sucesso! ✓');
+}
+
+function showSub(name){
+  document.querySelectorAll('.subnav-item').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.subsection').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sub-'+name).classList.add('active');
+  document.getElementById('admin-'+name).classList.add('active');
+  if(name==='fluxo'){
+    document.getElementById('fData').value=todayStr();
+    renderFluxo();
+  }
+}
+
+function showTab(name,el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById(name).classList.add('active');
+  if(name==='admin'){populateDates();renderAdmin();agendaDate=todayStr();}
+}
+
+
+buildServiceCards();
+populateDates();
+updateClientUI();
+document.getElementById('fData').value=todayStr();
+</script>
+</body>
+</html>
